@@ -1,6 +1,6 @@
 # GeoPulse Flight Intelligence
 
-> A geopolitical early warning system that monitors live airspace violations, correlates Guardian news sentiment with flight disruption patterns, and estimates route-level price impact — detecting signals that pure historical models miss.
+> A geopolitical early warning system that monitors live airspace violations, correlates Guardian news sentiment with flight disruption patterns, and estimates route-level price impact detecting signals that pure historical models miss.
 
 **Most flight price tools predict from historical booking patterns. GeoPulse reads the news and prices in geopolitical risk that those tools cannot see.**
 
