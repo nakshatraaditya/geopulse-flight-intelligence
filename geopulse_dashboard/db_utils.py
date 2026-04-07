@@ -11,6 +11,22 @@ def get_connection():
     return conn
 
 @st.cache_data(ttl=300)
+def load_flight_states():
+    conn = get_connection()
+    try:
+        df = pd.read_sql_query("""
+            SELECT callsign, latitude, longitude, altitude_m,
+                   velocity_ms, heading, on_ground, fetched_at
+            FROM flight_states
+            ORDER BY fetched_at DESC
+            LIMIT 5000
+        """, conn)
+    except Exception:
+        df = pd.DataFrame()
+    conn.close()
+    return df
+
+@st.cache_data(ttl=300)
 def load_articles(source: str = "all"):
     conn = get_connection()
     if source == "all":
