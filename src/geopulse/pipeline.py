@@ -149,16 +149,31 @@ def run():
     logger.info("STEP 8: Generating route price predictions")
     logger.info("=" * 40)
     predictions = predict_all_routes(db_path)
+if predictions:
+    conn = get_connection(db_path)
+    cursor = conn.cursor()
     for p in predictions:
-        logger.info(
-            f"{p['label']}: £{p['estimated_price_gbp']} "
-            f"(+{p['pct_above_base']}% above base) — "
-            f"{p['risk_level']} risk"
-        )
-        if p["triggered_zones"]:
-            logger.warning(
-                f"  Triggered by: {', '.join(p['triggered_zones'])}"
-            )
+        cursor.execute('''
+            INSERT INTO price_predictions (
+                origin, destination, base_fare_gbp, estimated_price_gbp,
+                uplift_pct, risk_level, active_zones, avg_sentiment,
+                fuel_price, model_status
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''', (
+            p.get("origin"),
+            p.get("destination"),
+            p.get("base_fare_gbp"),
+            p.get("estimated_price_gbp"),
+            p.get("uplift_pct"),
+            p.get("risk_level"),
+            str(p.get("active_zones", [])),
+            p.get("avg_sentiment"),
+            p.get("fuel_price"),
+            p.get("model_status"),
+        ))
+    conn.commit()
+    conn.close()
+    logger.info(f"Saved {len(predictions)} price predictions to DB")
 
     logger.info("=" * 40)
     logger.info("PIPELINE COMPLETE")
