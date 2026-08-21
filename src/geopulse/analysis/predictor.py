@@ -1,7 +1,8 @@
 import logging
-import json
+
 import numpy as np
 import pandas as pd
+
 from geopulse.analysis.correlator import build_correlation_table
 
 logger = logging.getLogger(__name__)
@@ -20,9 +21,8 @@ def build_features(db_path: str) -> pd.DataFrame:
 def train_and_evaluate(db_path: str) -> dict:
     
     try:
-        from xgboost import XGBClassifier
         from sklearn.model_selection import cross_val_score
-        from sklearn.preprocessing import LabelEncoder
+        from xgboost import XGBClassifier
     except ImportError as e:
         logger.error(f"Missing dependency: {e}")
         return {}

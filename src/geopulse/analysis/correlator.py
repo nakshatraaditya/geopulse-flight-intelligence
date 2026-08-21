@@ -1,6 +1,8 @@
 import json
 import logging
+
 import pandas as pd
+
 from geopulse.db.db import get_connection
 
 logger = logging.getLogger(__name__)
@@ -54,30 +56,45 @@ def load_deviations(db_path: str) -> pd.DataFrame:
     df["date"] = df["detected_at"].dt.date
     return df
 
+def _empty_frame(columns: list[str]) -> pd.DataFrame:
+    return pd.DataFrame({c: pd.Series(dtype="float64") for c in columns})
+
+
 def build_correlation_table(db_path: str) -> pd.DataFrame:
     
     articles = load_articles(db_path)
     deviations = load_deviations(db_path)
 
+    if articles.empty and deviations.empty:
+        logger.warning("No correlation data found")
+        return pd.DataFrame()
+
     rows = []
 
-    for zone in ZONE_TO_ROUTES.keys():
+    for zone in ZONE_TO_ROUTES:
         zone_articles = articles[
-            articles["geo_tags"].apply(lambda tags: zone in tags)
+            articles["geo_tags"].apply(lambda tags, z=zone: z in tags)
         ].copy()
 
         zone_deviations = deviations[
             deviations["zones"].str.contains(zone, na=False)
         ].copy()
 
-        daily_sentiment = zone_articles.groupby("date").agg(
+        if zone_articles.empty and zone_deviations.empty:
+            continue
+
+        daily_sentiment = _empty_frame(
+            ["date", "article_count", "avg_sentiment", "negative_count"]
+        ) if zone_articles.empty else zone_articles.groupby("date").agg(
             article_count=("id", "count"),
             avg_sentiment=("sentiment_score", "mean"),
             negative_count=("sentiment_label",
                             lambda x: (x == "negative").sum())
         ).reset_index()
 
-        daily_deviations = zone_deviations.groupby("date").agg(
+        daily_deviations = _empty_frame(
+            ["date", "deviation_count"]
+        ) if zone_deviations.empty else zone_deviations.groupby("date").agg(
             deviation_count=("callsign", "count")
         ).reset_index()
 

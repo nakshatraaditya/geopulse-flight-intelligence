@@ -1,6 +1,7 @@
-import requests
 import logging
 import time
+
+import requests
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +36,7 @@ def get_token(client_id: str, client_secret: str) -> str:
 
 def get_states(lamin: float, lomin: float,
                lamax: float, lomax: float,
-               token: str = None) -> list:
+               token: str | None = None) -> list:
     url = f"{BASE_URL}/states/all"
     params = {
         "lamin": lamin,
@@ -70,8 +71,8 @@ def parse_state(state: list) -> dict:
         "on_ground":      state[8],
     }
 
-def fetch_all_regions(client_id: str = None,
-                      client_secret: str = None) -> list[dict]:
+def fetch_all_regions(client_id: str | None = None,
+                      client_secret: str | None = None) -> list[dict]:
     token = None
     if client_id and client_secret:
         try:
@@ -98,22 +99,6 @@ def save_states(states: list[dict], db_path: str):
     from geopulse.db.db import get_connection
     conn = get_connection(db_path)
     cursor = conn.cursor()
-
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS flight_states (
-            id             INTEGER PRIMARY KEY AUTOINCREMENT,
-            icao24         TEXT,
-            callsign       TEXT,
-            origin_country TEXT,
-            lat            REAL,
-            lon            REAL,
-            altitude_m     REAL,
-            velocity_ms    REAL,
-            heading        REAL,
-            on_ground      INTEGER,
-            recorded_at    TEXT DEFAULT (datetime('now'))
-        )
-    """)
 
     saved = 0
     for state in states:

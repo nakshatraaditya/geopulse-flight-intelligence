@@ -1,7 +1,9 @@
-import requests
 import logging
+import re
 import xml.etree.ElementTree as ET
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+
+import requests
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
 logger = logging.getLogger(__name__)
@@ -27,20 +29,27 @@ RSS_FEEDS = {
 }
 
 GEOPOLITICAL_KEYWORDS = [
-    "war", "conflict", "attack", "strike", "sanction", "missile",
+    "war", "conflict", "attack", "strike", "airstrike", "sanction", "missile",
     "airspace", "aviation", "flight ban", "no-fly", "reroute",
     "ukraine", "russia", "iran", "houthi", "red sea", "middle east",
     "nato", "nuclear", "bomb", "troops", "military", "ceasefire",
     "embargo", "blockade", "diplomat", "treaty", "escalat",
 ]
 
+# Keywords are stems ("escalat" -> "escalation"), so match at a word start and
+# allow a suffix. Plain substring matching flagged "award" as "war".
+_KEYWORD_RE = re.compile(
+    r"\b(?:" + "|".join(re.escape(kw) for kw in GEOPOLITICAL_KEYWORDS) + r")",
+    re.IGNORECASE,
+)
+
+
 def is_geopolitical(title: str, summary: str = "") -> bool:
-    text = f"{title} {summary}".lower()
-    return any(kw in text for kw in GEOPOLITICAL_KEYWORDS)
+    return bool(_KEYWORD_RE.search(f"{title} {summary}"))
 
 def parse_rss_date(date_str: str) -> str:
     if not date_str:
-        return datetime.utcnow().isoformat()
+        return datetime.now(timezone.utc).isoformat()
     formats = [
         "%a, %d %b %Y %H:%M:%S %z",
         "%a, %d %b %Y %H:%M:%S GMT",
@@ -49,10 +58,13 @@ def parse_rss_date(date_str: str) -> str:
     ]
     for fmt in formats:
         try:
-            return datetime.strptime(date_str.strip(), fmt).isoformat()
+            dt = datetime.strptime(date_str.strip(), fmt)  # noqa: DTZ007 - UTC applied below
         except ValueError:
             continue
-    return datetime.utcnow().isoformat()
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc).isoformat()
+    return datetime.now(timezone.utc).isoformat()
 
 def fetch_rss_feed(url: str, source: str, region: str,
                    days_back: int = 90) -> list[dict]:
@@ -62,7 +74,7 @@ def fetch_rss_feed(url: str, source: str, region: str,
             "+https://github.com/geopulse)"
         )
     }
-    cutoff = datetime.utcnow() - timedelta(days=days_back)
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days_back)
 
     try:
         response = requests.get(url, headers=headers, timeout=15)
@@ -77,7 +89,6 @@ def fetch_rss_feed(url: str, source: str, region: str,
         logger.error(f"RSS parse error [{source}]: {e}")
         return []
 
-    ns = {"content": "http://purl.org/rss/1.0/modules/content/"}
     articles = []
 
     for item in root.iter("item"):
@@ -88,12 +99,12 @@ def fetch_rss_feed(url: str, source: str, region: str,
         pub_dt  = parse_rss_date(pub_raw)
 
         try:
-            if datetime.fromisoformat(pub_dt.replace("Z","")).replace(
-                tzinfo=None
-            ) < cutoff:
+            published = datetime.fromisoformat(pub_dt)
+        except ValueError:
+            logger.warning("Unparseable RSS date from %s: %r", source, pub_raw)
+        else:
+            if published < cutoff:
                 continue
-        except Exception:
-            pass
 
         if not is_geopolitical(title, summary):
             continue

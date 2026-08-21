@@ -1,8 +1,10 @@
-import pandas as pd
 import json
 import logging
+
+import pandas as pd
+
+from geopulse.analysis.price_model import ROUTE_CONFIG, estimate_price
 from geopulse.db.db import get_connection
-from geopulse.analysis.price_model import estimate_price, ROUTE_CONFIG
 from geopulse.flights.fuel import get_fuel_price_history
 
 logger = logging.getLogger(__name__)
@@ -42,9 +44,9 @@ def detect_sentiment_spikes(db_path: str,
 
     events = []
 
-    for zone, keywords in ZONE_KEYWORDS.items():
+    for zone in ZONE_KEYWORDS:
         zone_articles = articles[
-            articles["geo_tags"].apply(lambda tags: zone in tags)
+            articles["geo_tags"].apply(lambda tags, z=zone: z in tags)
         ].copy()
 
         if zone_articles.empty:

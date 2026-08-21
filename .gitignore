@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+.env
+logs/
+data/*.db
+data/*.db-wal
+data/*.db-shm
+# Shipped demo dataset the dashboard reads out of the box.
+!data/geopulse.db
+.DS_Store

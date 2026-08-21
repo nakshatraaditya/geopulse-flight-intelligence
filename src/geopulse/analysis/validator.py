@@ -1,8 +1,8 @@
-import pandas as pd
-import numpy as np
-import json
 import logging
+
+import pandas as pd
 from scipy import stats
+
 from geopulse.db.db import get_connection
 from geopulse.flights.fuel import get_fuel_price_history
 
@@ -100,7 +100,7 @@ def test_sentiment_fuel_correlation(db_path: str) -> dict:
 
     result = {
         "status":     "complete",
-        "data_points": int(len(merged)),
+        "data_points": len(merged),
         "date_range": f"{merged['date'].min().date()} to {merged['date'].max().date()}",
         "sentiment_vs_fuel_level": {
             "pearson_r":     round(float(corr_level), 4),

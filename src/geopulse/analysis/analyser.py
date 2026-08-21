@@ -1,5 +1,7 @@
-import logging
 import json
+import logging
+import sqlite3
+
 from geopulse.analysis.sentiment import score_article
 from geopulse.analysis.tagger import tag_article
 from geopulse.db.db import get_connection
@@ -11,15 +13,15 @@ def run_analysis(db_path: str):
     conn = get_connection(db_path)
     cursor = conn.cursor()
 
-    # Add geo_tags and flight_relevant columns if they don't exist yet
-    try:
-        cursor.execute("ALTER TABLE articles ADD COLUMN geo_tags TEXT")
-    except Exception:
-        pass
-    try:
-        cursor.execute("ALTER TABLE articles ADD COLUMN flight_relevant INTEGER DEFAULT 0")
-    except Exception:
-        pass
+    # Databases created before these columns were part of the schema.
+    for column, ddl in (
+        ("geo_tags", "TEXT"),
+        ("flight_relevant", "INTEGER DEFAULT 0"),
+    ):
+        try:
+            cursor.execute(f"ALTER TABLE articles ADD COLUMN {column} {ddl}")
+        except sqlite3.OperationalError:
+            pass
     conn.commit()
 
     # Fetch unscored articles

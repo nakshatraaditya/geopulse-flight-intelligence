@@ -1,11 +1,9 @@
-import sys
-sys.path.insert(0, "src")
-
 from geopulse.analysis.price_model import (
-    sentiment_to_multiplier,
-    deviation_to_multiplier,
     days_to_multiplier,
+    deviation_to_multiplier,
+    sentiment_to_multiplier,
 )
+
 
 def test_very_negative_sentiment_raises_price():
     assert sentiment_to_multiplier(-0.8) > 1.0

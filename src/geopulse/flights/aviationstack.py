@@ -1,5 +1,6 @@
-import requests
 import logging
+
+import requests
 
 logger = logging.getLogger(__name__)
 
@@ -23,17 +24,16 @@ def fetch_flights(api_key: str, origin: str, destination: str) -> list[dict]:
         return []
 
 def normalise(flight: dict, origin: str, destination: str) -> dict:
-    departure = flight.get("departure", {})
-    arrival = flight.get("arrival", {})
-    airline = flight.get("airline", {})
-    price = flight.get("price", {})
+    departure = flight.get("departure") or {}
+    airline = flight.get("airline") or {}
+    price = flight.get("price") or {}
 
     return {
         "origin": origin,
         "destination": destination,
         "departure_date": (departure.get("scheduled") or "")[:10],
-        "price_usd": float(price.get("total", 0.0)),
-        "airline": airline.get("name", ""),
+        "price_usd": float(price.get("total") or 0.0),
+        "airline": airline.get("name") or "",
     }
 
 def save_flights(flights: list[dict], origin: str, destination: str, db_path: str):

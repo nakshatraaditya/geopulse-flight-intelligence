@@ -1,10 +1,11 @@
-import logging
 import json
-import numpy as np
+import logging
+
 import pandas as pd
+
+from geopulse.analysis.price_model import ROUTE_CONFIG, estimate_all_routes
 from geopulse.db.db import get_connection
-from geopulse.analysis.price_model import estimate_all_routes, ROUTE_CONFIG
-from geopulse.flights.fuel import get_latest_fuel_price, get_fuel_price_history
+from geopulse.flights.fuel import get_latest_fuel_price
 
 logger = logging.getLogger(__name__)
 
@@ -119,10 +120,10 @@ def estimate_price_fast(
 ) -> float:
     """Lightweight price estimate for batch training data generation."""
     from geopulse.analysis.price_model import (
-        sentiment_to_multiplier,
-        deviation_to_multiplier,
+        BASE_FUEL_PRICE,
         days_to_multiplier,
-        BASE_FUEL_PRICE
+        deviation_to_multiplier,
+        sentiment_to_multiplier,
     )
     fuel_adjustment = base_fare * 0.28 * (fuel_price / BASE_FUEL_PRICE - 1)
     sent_mult = sentiment_to_multiplier(avg_sentiment)
@@ -133,9 +134,9 @@ def estimate_price_fast(
 def train_price_model(db_path: str) -> dict:
     
     try:
-        from xgboost import XGBRegressor
-        from sklearn.model_selection import cross_val_score
         from sklearn.metrics import mean_absolute_error
+        from sklearn.model_selection import cross_val_score
+        from xgboost import XGBRegressor
     except ImportError as e:
         return {"status": "missing_dependency", "error": str(e)}
 

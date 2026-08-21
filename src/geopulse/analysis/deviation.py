@@ -1,5 +1,6 @@
 import logging
-from geopulse.analysis.nofly import check_point, get_zone_description
+
+from geopulse.analysis.nofly import check_point
 
 logger = logging.getLogger(__name__)
 
@@ -36,13 +37,12 @@ def analyse_states(states: list[dict]) -> list[dict]:
         zones = check_point(lat, lon)
 
         if zones:
-            descriptions = [get_zone_description(z) for z in zones]
+            callsign = state.get("callsign") or "UNKNOWN"
             logger.warning(
-                f"Flight {state.get('callsign', 'UNKNOWN')} "
-                f"detected over: {', '.join(zones)}"
+                f"Flight {callsign} detected over: {', '.join(zones)}"
             )
             deviations.append({
-                "callsign":    state.get("callsign", "UNKNOWN"),
+                "callsign":    callsign,
                 "icao24":      state.get("icao24"),
                 "lat":         lat,
                 "lon":         lon,

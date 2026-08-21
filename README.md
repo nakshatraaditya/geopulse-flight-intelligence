@@ -150,10 +150,11 @@ Model predicts geopolitically-adjusted market averages:
 
 ## Quickstart
 ```bash
-git clone https://github.com/yourusername/geopulse-flight
-cd geopulse-flight
-python3 -m venv venv && source venv/bin/activate
+git clone https://github.com/nakshatraaditya/geopulse.git
+cd geopulse
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+pip install -e .
 cp .env.example .env
 ```
 
@@ -169,13 +170,19 @@ DB_PATH=data/geopulse.db
 
 Run the pipeline:
 ```bash
-PYTHONPATH=src python src/geopulse/pipeline.py
+python -m geopulse.pipeline
 ```
+
+The pipeline fails fast with a clear message if any API key is missing, and
+exits non-zero if a step fails.
 
 Launch the dashboard:
 ```bash
-PYTHONPATH=src streamlit run geopulse_dashboard/app.py
+streamlit run geopulse_dashboard/app.py
 ```
+
+The repository ships `data/geopulse.db` populated, so the dashboard has data to
+render before you run the pipeline yourself.
 
 ---
 

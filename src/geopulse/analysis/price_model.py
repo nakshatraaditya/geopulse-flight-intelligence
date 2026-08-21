@@ -1,4 +1,5 @@
 import logging
+
 from geopulse.flights.fuel import get_latest_fuel_price
 
 logger = logging.getLogger(__name__)
@@ -98,9 +99,9 @@ def estimate_price(
     db_path: str,
     avg_sentiment: float = 0.0,
     deviation_count: int = 0,
-    active_zones: list = None,
+    active_zones: list | None = None,
     days_to_departure: int = 30,
-    fuel_price_override: float = None
+    fuel_price_override: float | None = None
 ) -> dict:
     route = ROUTE_CONFIG.get((origin, destination))
     if not route:
@@ -174,12 +175,12 @@ def estimate_all_routes(
     db_path: str,
     avg_sentiment: float = 0.0,
     deviation_count: int = 0,
-    active_zones: list = None,
+    active_zones: list | None = None,
     days_to_departure: int = 30
 ) -> list[dict]:
     """Run price estimation across all watched routes."""
     results = []
-    for origin, destination in ROUTE_CONFIG.keys():
+    for origin, destination in ROUTE_CONFIG:
         result = estimate_price(
             origin=origin,
             destination=destination,

@@ -1,6 +1,7 @@
-import requests
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
+
+import requests
 
 logger = logging.getLogger(__name__)
 
@@ -11,8 +12,8 @@ GEOPOLITICAL_KEYWORDS = ["geopolitical", "international relations", "diplomacy",
                          ]
 
 def fetch_articles(api_key: str, days_back: int = 90) -> list[dict]:
-    from_date = (datetime.utcnow() - timedelta(days=days_back)).strftime("%Y-%m-%d")
-    to_date = datetime.utcnow().strftime("%Y-%m-%d")
+    from_date = (datetime.now(timezone.utc) - timedelta(days=days_back)).strftime("%Y-%m-%d")
+    to_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 
     all_articles = []
     
@@ -49,7 +50,7 @@ def fetch_articles(api_key: str, days_back: int = 90) -> list[dict]:
     return all_articles
 
 def normalise(raw: dict) -> dict:
-    fields = raw.get("fields", {})
+    fields = raw.get("fields") or {}
     return {
         "source": "The Guardian",
         "title": raw.get("webTitle", ""),

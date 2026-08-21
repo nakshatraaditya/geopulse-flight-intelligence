@@ -1,6 +1,8 @@
-import requests
 import logging
+
 import pandas as pd
+import requests
+
 from geopulse.db.db import get_connection
 
 logger = logging.getLogger(__name__)
@@ -47,16 +49,6 @@ def normalise(record: dict) -> dict:
 def save_fuel_prices(records: list[dict], db_path: str):
     conn   = get_connection(db_path)
     cursor = conn.cursor()
-
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS jet_fuel_prices (
-            id                   INTEGER PRIMARY KEY AUTOINCREMENT,
-            week_date            TEXT UNIQUE,
-            price_usd_per_gallon REAL NOT NULL,
-            series_id            TEXT,
-            fetched_at           TEXT DEFAULT (datetime('now'))
-        )
-    """)
 
     saved = 0
     for record in records:

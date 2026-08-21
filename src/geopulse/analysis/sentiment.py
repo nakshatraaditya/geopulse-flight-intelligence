@@ -1,4 +1,5 @@
 import logging
+
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
 
 logger = logging.getLogger(__name__)

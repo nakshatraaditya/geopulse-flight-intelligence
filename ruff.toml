@@ -1,0 +1,6 @@
+line-length = 100
+
+[lint]
+# BLE001: ingestion and analysis loops deliberately skip a bad record and carry
+# on rather than aborting a long pipeline run.
+ignore = ["E501", "BLE001"]
