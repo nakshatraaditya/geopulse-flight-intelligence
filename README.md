@@ -150,7 +150,7 @@ Model predicts geopolitically-adjusted market averages:
 
 ## Quickstart
 ```bash
-git clone https://github.com/nakshatraaditya/geopulse.git
+git clone https://github.com/nakshatraaditya/geopulse-flight-intelligence.git
 cd geopulse
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
