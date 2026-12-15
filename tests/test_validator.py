@@ -4,6 +4,7 @@ import sqlite3
 from datetime import date, timedelta
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from geopulse.analysis import validator
@@ -24,7 +25,7 @@ def _seed(path, weeks=12, coupled=True, seed=0):
                      (week.isoformat(), price))
         n = 20
         for i in range(n):
-            day = week + timedelta(days=i % 7)
+            day = week - timedelta(days=i % 7)  # Saturday..Friday ending on `week`
             label = "negative" if i < share * n else "neutral"
             conn.execute(
                 "INSERT INTO articles (source, title, published_at, url, sentiment_score, "
@@ -82,3 +83,27 @@ def test_scenario_check_is_labelled_as_sanity_check(db, monkeypatch):
     assert out["consistent"] == 2 and out["scenarios"] == 3
     assert out["all_consistent"] is False
     assert "not evidence of predictive accuracy" in out["note"]
+
+
+def test_articles_map_to_the_eia_week_ending_on_or_after_them(db):
+    """EIA weeks end on Friday: Sat 7 Mar .. Fri 13 Mar 2026 is the 13 Mar week."""
+    conn = sqlite3.connect(db)
+    for week, price in [("2026-03-06", 2.0), ("2026-03-13", 2.2), ("2026-03-20", 2.1)]:
+        conn.execute("INSERT INTO jet_fuel_prices (week_date, price_usd_per_gallon) VALUES (?, ?)",
+                     (week, price))
+    days = ["2026-03-06", "2026-03-07", "2026-03-12", "2026-03-13", "2026-03-21"]
+    for i, day in enumerate(days):
+        conn.execute(
+            "INSERT INTO articles (source, title, published_at, url, sentiment_score, "
+            "sentiment_label, geo_tags) VALUES ('t', 't', ?, ?, -0.5, 'negative', '[\"x\"]')",
+            (f"{day}T12:00:00Z", f"u{i}"),
+        )
+    conn.commit()
+    conn.close()
+    weekly = validator.weekly_news_fuel_frame(db).set_index("week")["articles"]
+    # Fri 6 Mar -> 6 Mar week; Sat 7, Thu 12, Fri 13 -> 13 Mar week; Sat 21 is
+    # after the last published week, so it is dropped.
+    assert weekly.to_dict() == {
+        pd.Timestamp("2026-03-06"): 1,
+        pd.Timestamp("2026-03-13"): 3,
+    }

@@ -61,7 +61,11 @@ def check_scenario_consistency(db_path: str) -> dict:
 def weekly_news_fuel_frame(db_path: str) -> pd.DataFrame:
     """One row per EIA fuel week that has geo-tagged news.
 
-    Articles are assigned to the most recent fuel week on or before their date.
+    EIA weekly spot prices are dated by the Friday that ends the reporting
+    week, so an article belongs to the first fuel week dated on or after it,
+    within six days (Saturday to Friday). ``fuel_change_pct`` is then the move
+    during the article's own week and ``next_fuel_change_pct`` the move in the
+    following week, for every publication weekday alike.
     Columns: week, articles, negative, negative_share, avg_sentiment,
     fuel_price, fuel_change_pct, next_fuel_change_pct.
     """
@@ -89,10 +93,8 @@ def weekly_news_fuel_frame(db_path: str) -> pd.DataFrame:
     articles["date"] = pd.to_datetime(articles["date"])
     articles = pd.merge_asof(
         articles.sort_values("date"), fuel[["week"]], left_on="date", right_on="week",
-        direction="backward",
-    ).dropna(subset=["week"])
-    # News after the last published fuel week has no matching fuel observation.
-    articles = articles[articles["date"] < fuel["week"].max() + pd.Timedelta(days=7)]
+        direction="forward", tolerance=pd.Timedelta(days=6),
+    ).dropna(subset=["week"])  # news outside any published fuel week has no match
 
     weekly = articles.groupby("week").agg(
         articles=("sentiment_score", "size"),

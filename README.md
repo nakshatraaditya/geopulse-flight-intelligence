@@ -21,7 +21,7 @@ Run locally in 5 commands — see Quickstart below.
 | Live flight states stored | 64,243 ADS-B state vectors via OpenSky |
 | Restricted-zone route deviations flagged | 3,507 |
 | Fuel price data | 218 weekly EIA records (2022 to 2026) |
-| News vs weekly fuel moves | Positive but **not robust**: Spearman rho 0.52 (p = 0.07) over 13 weeks, driven by the March 2026 Hormuz week |
+| News vs weekly fuel moves | **Not robust**: share of negative news vs same-week fuel change, Spearman rho 0.39 (p = 0.22) over 12 weeks; no lead on next week's change |
 
 All figures are reproducible from the committed `data/geopulse.db` (see [Validation](#validation)).
 
@@ -127,16 +127,16 @@ Auto-detected from scraped Guardian articles with no manual labelling. The uplif
 
 **Scenario consistency (sanity check, not accuracy).** All 47 event-route scenarios raise the modelled fare. This holds *by construction*, because an active zone multiplies the fare by a factor of at least 1. An earlier version of this README called it "100% directional accuracy"; it is not, since there are no observed fares to be right or wrong about.
 
-**Negative news vs jet fuel.** EIA fuel prices are weekly, so news is aggregated to the same 13 weeks (Dec 2025 to Mar 2026) and compared with week-on-week fuel changes:
+**Negative news vs jet fuel.** EIA fuel prices are weekly, so news is aggregated to the same 12 weeks (weeks ending 19 Dec 2025 to 6 Mar 2026) and compared with week-on-week fuel changes. EIA dates each week by the Friday that ends it, so an article published Saturday to Friday is counted in the week ending that Friday; articles after the last published fuel week are left out:
 
-| Comparison (13 weeks) | Spearman rho | p | rho without the most extreme week | Robust |
+| Comparison (12 weeks) | Spearman rho | p | rho without the most extreme week | Robust |
 |---|---|---|---|---|
-| Share of negative geo-tagged news vs same-week fuel change | 0.52 | 0.071 | 0.41 | No |
-| Share of negative news vs **next**-week fuel change | 0.48 | 0.112 | 0.33 | No |
-| Count of negative news vs same-week fuel change | 0.59 | 0.033 | 0.50 | No |
-| Average sentiment vs fuel price level | -0.19 | 0.541 | 0.03 | No |
+| Share of negative geo-tagged news vs same-week fuel change | 0.39 | 0.217 | 0.20 | No |
+| Share of negative news vs **next**-week fuel change | -0.30 | 0.370 | -0.29 | No |
+| Count of negative news vs same-week fuel change | 0.62 | 0.033 | 0.50 | No |
+| Average sentiment vs fuel price level | -0.32 | 0.319 | -0.11 | No |
 
-The direction is what the hypothesis predicts, but the evidence is weak: one week (the March 2026 Hormuz strikes, when fuel rose 26%) carries most of it, and raw negative counts partly reflect how many articles were collected that week. The previously reported r = 0.58, p < 0.001 came from correlating *daily* news against a *weekly* price repeated across days, which counts each fuel observation up to seven times and makes p-values far too small.
+The same-week direction is what the hypothesis predicts, but the evidence is weak: one week (the week ending 6 March 2026, the Hormuz strikes, when fuel rose 26%) carries most of it, and raw negative counts partly reflect how many articles were collected that week. There is no sign of news *leading* fuel: the next-week correlation is negative and far from significant. An earlier version of this table assigned Saturday-Thursday articles to the previous Friday's week, which mixed same-week and next-week outcomes and overstated the lead (0.48). The previously reported r = 0.58, p < 0.001 came from correlating *daily* news against a *weekly* price repeated across days, which counts each fuel observation up to seven times and makes p-values far too small.
 
 **What would validate the price signal:** recording observed fares on the watched routes (the dashboard's spot-check form stores them in `spot_checks`) and comparing modelled uplift against realised fare changes around detected events. No spot checks have been recorded yet.
 
