@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from geopulse.news.rss_scraper import is_geopolitical, parse_rss_date
 
@@ -41,7 +41,7 @@ class TestParseRssDate:
 
     def test_unparseable_falls_back_to_now(self):
         parsed = datetime.fromisoformat(parse_rss_date("garbage"))
-        assert abs((datetime.now(timezone.utc) - parsed).total_seconds()) < 60
+        assert abs((datetime.now(UTC) - parsed).total_seconds()) < 60
 
     def test_offsets_are_normalised_so_cutoffs_compare_correctly(self):
         east = datetime.fromisoformat(parse_rss_date("Mon, 02 Mar 2026 01:00:00 +1200"))

@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from geopulse.analysis.correlator import compute_correlations
 from geopulse.analysis.predictor import train_and_evaluate
@@ -73,7 +73,7 @@ def generate_report(db_path: str) -> dict:
             )
 
     report = {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generated_at": datetime.now(UTC).isoformat(),
         "data_summary": {
             "total_articles": total_articles,
             "geo_tagged_articles": geo_tagged,

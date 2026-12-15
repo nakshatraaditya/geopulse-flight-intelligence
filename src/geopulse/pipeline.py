@@ -94,7 +94,7 @@ def save_predictions(predictions: list[dict], db_path: str) -> int:
         logger.info("No price predictions to save")
         return 0
 
-    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    now = datetime.datetime.now(datetime.UTC).isoformat()
     rows = [
         (
             p.get("origin"),

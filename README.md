@@ -1,8 +1,8 @@
 # GeoPulse Flight Intelligence
 
-> A geopolitical early warning system that monitors live airspace violations, correlates Guardian news sentiment with flight disruption patterns, and estimates route-level price impact detecting signals that pure historical models miss.
+> A geopolitical early-warning pipeline: it ingests Guardian news, live ADS-B flight positions and weekly jet fuel prices into one SQLite store, flags aircraft inside restricted airspace, detects spikes in negative coverage per conflict zone, and turns them into route-level risk scenarios.
 
-**Most flight price tools predict from historical booking patterns. GeoPulse reads the news and prices in geopolitical risk that those tools cannot see.**
+**Flight price tools learn from booking history. GeoPulse asks a different question: can news about a conflict zone be turned into an early, route-specific risk signal?** It is an exploratory data-engineering and analysis project; the price figures it produces are scenario estimates from a rule-based model, not validated fare forecasts (see [Validation](#validation)).
 
 ---
 
@@ -16,13 +16,14 @@ Run locally in 5 commands — see Quickstart below.
 
 | Metric | Result |
 |--------|--------|
-| Guardian articles ingested | 3,800+ over 90 days |
-| Geopolitical events auto-detected | 21 from news sentiment spikes |
-| Directional accuracy | 100% (47/47 predictions) |
-| Sentiment–fuel correlation | r = 0.58, p < 0.001 |
-| Live flight states per run | 6,000+ via OpenSky ADS-B |
-| Restricted zone violations detected | 338 in a single run |
-| Fuel price data | 218 weekly EIA records (2022–2026) |
+| Guardian articles ingested | 4,080 (889 geo-tagged to a risk zone), Dec 2025 to Mar 2026 |
+| Geopolitical events auto-detected | 30 negative-news spikes across 4 zones; 21 affect a watched route (47 event-route scenarios) |
+| Live flight states stored | 64,243 ADS-B state vectors via OpenSky |
+| Restricted-zone route deviations flagged | 3,507 |
+| Fuel price data | 218 weekly EIA records (2022 to 2026) |
+| News vs weekly fuel moves | Positive but **not robust**: Spearman rho 0.52 (p = 0.07) over 13 weeks, driven by the March 2026 Hormuz week |
+
+All figures are reproducible from the committed `data/geopulse.db` (see [Validation](#validation)).
 
 ---
 
@@ -33,10 +34,10 @@ Standard flight price projects use Kaggle datasets and Random Forest models trai
 **1. The pipeline is the contribution**
 A live, multi-source ETL system joining unstructured news text, real-time ADS-B flight trajectories, and weekly commodity prices into a single analytical system.
 
-**2. The signal is novel**
-No commercial tool (Hopper, Google Flights, Kayak) reads geopolitical news. When Iran was struck in March 2026, those models had no mechanism to anticipate the disruption. GeoPulse flagged LHR→DXB at +9.2% uplift driven by the headline *"Three merchant ships struck in Hormuz strait"* — automatically, from scraped data, with no manual labelling.
+**2. The signal is news-driven**
+In March 2026 the pipeline flagged an LHR→DXB risk scenario (+9.2% modelled uplift) from the headline *"Three merchant ships struck in Hormuz strait"*, automatically and with no manual labelling. Whether such scenarios anticipate real fare moves is untested, because no observed fare data has been collected yet.
 
-**3. The causal chain is mechanistically grounded**
+**3. The scenario model is mechanistic and explainable**
 ```
 Geopolitical event
     → Airspace closure
@@ -44,7 +45,7 @@ Geopolitical event
     → Fuel cost increase  
     → Ticket price uplift
 ```
-Each step is grounded in real economics. This is an explanatory model, not a correlation exercise.
+Each step is an explicit, hand-set multiplier (zone, sentiment, deviations, days to departure) applied to a base fare and an EIA fuel adjustment in `analysis/price_model.py`. That makes every number explainable, and also means the multipliers are assumptions, not estimates fitted to data.
 
 ---
 
@@ -84,7 +85,7 @@ Aviationstack (routes/airlines) ───────────┘
 | Validation | Backtesting, directional accuracy, fuel correlation |
 | Dashboard | Streamlit + Plotly |
 | Storage | SQLite |
-| Scheduling | GitHub Actions (daily) |
+| CI | GitHub Actions (lint + tests) |
 | Language | Python 3.12 |
 
 ---
@@ -104,11 +105,11 @@ Aviationstack (routes/airlines) ───────────┘
 
 ---
 
-## Backtesting sample
+## Event scenarios
 
-Auto-detected from scraped Guardian articles — no manual labelling:
+Auto-detected from scraped Guardian articles with no manual labelling. The uplift is the *modelled* fare with the zone active versus without it, not a measured price change:
 
-| Date | Event | Route | Price uplift |
+| Date | Event | Route | Modelled uplift |
 |------|-------|-------|-------------|
 | 11 Mar 2026 | Iran Hormuz strait strikes | LHR→DXB | +9.2% |
 | 11 Mar 2026 | Iran Hormuz strait strikes | LHR→DEL | +9.2% |
@@ -122,39 +123,34 @@ Auto-detected from scraped Guardian articles — no manual labelling:
 
 ## Validation
 
-| Method | Result | Notes |
-|--------|--------|-------|
-| Automated backtesting | 21 events, avg +8.1% uplift | Auto-detected from sentiment spikes |
-| Directional accuracy | 100% (47/47) | Every event correctly flagged above baseline |
-| Sentiment–fuel correlation | r = 0.58, p < 0.001 | Mechanistic link confirmed, n = 92 |
-| Google Flights spot check | In progress weekly | LHR→DXB model £478 vs market £450–600 |
+`python -c "from geopulse.analysis.validator import run_full_validation as v; print(v('data/geopulse.db'))"` reproduces everything below.
 
----
+**Scenario consistency (sanity check, not accuracy).** All 47 event-route scenarios raise the modelled fare. This holds *by construction*, because an active zone multiplies the fare by a factor of at least 1. An earlier version of this README called it "100% directional accuracy"; it is not, since there are no observed fares to be right or wrong about.
 
-## Price accuracy
+**Negative news vs jet fuel.** EIA fuel prices are weekly, so news is aggregated to the same 13 weeks (Dec 2025 to Mar 2026) and compared with week-on-week fuel changes:
 
-Model predicts geopolitically-adjusted market averages:
+| Comparison (13 weeks) | Spearman rho | p | rho without the most extreme week | Robust |
+|---|---|---|---|---|
+| Share of negative geo-tagged news vs same-week fuel change | 0.52 | 0.071 | 0.41 | No |
+| Share of negative news vs **next**-week fuel change | 0.48 | 0.112 | 0.33 | No |
+| Count of negative news vs same-week fuel change | 0.59 | 0.033 | 0.50 | No |
+| Average sentiment vs fuel price level | -0.19 | 0.541 | 0.03 | No |
 
-| Route | Model estimate | Real-world range | Accuracy |
-|-------|---------------|-----------------|---------|
-| LHR→DXB | £478 | £420–580 | Within range |
-| LHR→DEL | £524 | £480–700 | Within range |
-| LHR→BKK | £654 | £580–850 | Within range |
-| LHR→HKG | £723 | £650–950 | Within range |
-| LHR→NRT | £773 | £680–1000 | Within range |
-| LHR→TLV | £259 | £220–400 | Within range |
+The direction is what the hypothesis predicts, but the evidence is weak: one week (the March 2026 Hormuz strikes, when fuel rose 26%) carries most of it, and raw negative counts partly reflect how many articles were collected that week. The previously reported r = 0.58, p < 0.001 came from correlating *daily* news against a *weekly* price repeated across days, which counts each fuel observation up to seven times and makes p-values far too small.
 
-> Note: Aviationstack free tier provides route and airline data but not live prices. Price estimates are generated by a mechanistic model combining real EIA jet fuel costs, geopolitical zone multipliers and sentiment signals.
+**What would validate the price signal:** recording observed fares on the watched routes (the dashboard's spot-check form stores them in `spot_checks`) and comparing modelled uplift against realised fare changes around detected events. No spot checks have been recorded yet.
+
+**About the XGBoost predictor.** `analysis/price_predictor.py` trains XGBoost on prices generated by the rule-based model, so it learns to imitate that formula quickly. Its fit says nothing about real fares.
 
 ---
 
 ## Quickstart
 ```bash
 git clone https://github.com/nakshatraaditya/geopulse-flight-intelligence.git
-cd geopulse
+cd geopulse-flight-intelligence
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-pip install -e .
+pip install -e ".[dashboard,dev]"
+pytest
 cp .env.example .env
 ```
 
@@ -222,7 +218,7 @@ geopulse-flight/
 │   └── news_fetcher.py              # Live Guardian fetch
 ├── .github/
 │   └── workflows/
-│       └── pipeline.yml             # Daily GitHub Actions scheduler
+│       └── ci.yml                   # Lint, tests, dashboard compile check
 ├── tests/
 ├── .env.example
 ├── requirements.txt
@@ -244,11 +240,11 @@ geopulse-flight/
 
 ## Limitations
 
-- Price predictions are geopolitically-adjusted estimates, not forecasts of future prices
+- Price figures are scenario estimates from hand-set multipliers, not forecasts, and have not been compared with observed fares
+- 13 overlapping weeks of news and fuel data is too few to establish the news-fuel link; the daily pipeline needs to run for several more months
 - OpenSky anonymous access limits to 400 requests/day — registered account gives 4,000
 - Aviationstack free tier returns route/airline data but not live prices
-- Correlation signal strengthens with more daily pipeline runs
-- Model predicts market average ±20% — individual airline fares vary by seat availability and booking class
+- The pipeline runs on demand (`python -m geopulse.pipeline`); there is no scheduled job in this repository
 
 ---
 

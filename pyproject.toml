@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "geopulse"
+version = "0.2.0"
+description = "Geopolitical news, ADS-B airspace and jet fuel signals for route-level flight risk"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = [
+    "pandas>=2.0,<4",
+    "numpy>=1.26,<3",
+    "requests>=2.31,<3",
+    "python-dotenv>=1.0",
+    "vaderSentiment>=3.3.2",
+    "shapely>=2.0,<3",
+    "xgboost>=2.0,<4",
+    "scikit-learn>=1.4,<2",
+    "scipy>=1.12,<2",
+]
+
+[project.optional-dependencies]
+dashboard = ["streamlit>=1.32,<2", "plotly>=5.20,<7"]
+dev = ["pytest>=8", "ruff==0.17.7"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

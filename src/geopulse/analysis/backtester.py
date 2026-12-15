@@ -117,12 +117,14 @@ def run_backtest(db_path: str) -> pd.DataFrame:
             if not fuel_near.empty else 2.50
 
         # Get deviation count around event date
-        dev_df = pd.read_sql_query(f"""
+        dev_df = pd.read_sql_query(
+            """
             SELECT COUNT(*) as count FROM route_deviations
-            WHERE date(detected_at) BETWEEN
-            date('{date_str}', '-1 days') AND
-            date('{date_str}', '+1 days')
-        """, conn)
+            WHERE date(detected_at) BETWEEN date(?, '-1 days') AND date(?, '+1 days')
+            """,
+            conn,
+            params=(date_str, date_str),
+        )
         deviation_count = int(dev_df["count"].iloc[0] or 0)
 
         for (origin, destination), config in ROUTE_CONFIG.items():
