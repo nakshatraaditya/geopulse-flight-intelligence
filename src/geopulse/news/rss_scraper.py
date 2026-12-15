@@ -1,7 +1,7 @@
 import logging
 import re
 import xml.etree.ElementTree as ET
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import requests
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
@@ -49,7 +49,7 @@ def is_geopolitical(title: str, summary: str = "") -> bool:
 
 def parse_rss_date(date_str: str) -> str:
     if not date_str:
-        return datetime.now(timezone.utc).isoformat()
+        return datetime.now(UTC).isoformat()
     formats = [
         "%a, %d %b %Y %H:%M:%S %z",
         "%a, %d %b %Y %H:%M:%S GMT",
@@ -58,13 +58,13 @@ def parse_rss_date(date_str: str) -> str:
     ]
     for fmt in formats:
         try:
-            dt = datetime.strptime(date_str.strip(), fmt)  # noqa: DTZ007 - UTC applied below
+            dt = datetime.strptime(date_str.strip(), fmt)
         except ValueError:
             continue
         if dt.tzinfo is None:
-            dt = dt.replace(tzinfo=timezone.utc)
-        return dt.astimezone(timezone.utc).isoformat()
-    return datetime.now(timezone.utc).isoformat()
+            dt = dt.replace(tzinfo=UTC)
+        return dt.astimezone(UTC).isoformat()
+    return datetime.now(UTC).isoformat()
 
 def fetch_rss_feed(url: str, source: str, region: str,
                    days_back: int = 90) -> list[dict]:
@@ -74,7 +74,7 @@ def fetch_rss_feed(url: str, source: str, region: str,
             "+https://github.com/geopulse)"
         )
     }
-    cutoff = datetime.now(timezone.utc) - timedelta(days=days_back)
+    cutoff = datetime.now(UTC) - timedelta(days=days_back)
 
     try:
         response = requests.get(url, headers=headers, timeout=15)

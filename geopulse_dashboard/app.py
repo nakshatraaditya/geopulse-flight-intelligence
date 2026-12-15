@@ -688,17 +688,19 @@ elif page == "🔬 Validation":
             bt_df      = run_backtest(os.getenv("DB_PATH", "data/geopulse.db"))
 
         verdict = report.get("overall_verdict", "")
-        if "STRONG" in verdict:
+        if verdict.startswith("SUPPORTED"):
             st.success(f"Overall verdict: {verdict}")
-        elif "MODERATE" in verdict:
-            st.warning(f"Overall verdict: {verdict}")
         else:
             st.info(f"Overall verdict: {verdict}")
 
         st.divider()
 
-        # Validation 1 — Backtesting
-        st.subheader("Validation 1 — Automated backtesting")
+        # Validation 1 — Event scenarios
+        st.subheader("Validation 1 — Event scenarios (modelled, not observed)")
+        st.caption(
+            "Each detected news spike is priced with and without its risk zone active. "
+            "The uplift is a model output, not a measured fare change."
+        )
         if bt_summary.get("status") == "complete":
             c1, c2, c3, c4 = st.columns(4)
             with c1: st.metric("Events detected", bt_summary["total_events"])
@@ -728,57 +730,42 @@ elif page == "🔬 Validation":
 
         st.divider()
 
-        # Validation 2 — Directional accuracy
-        st.subheader("Validation 2 — Directional accuracy")
-        directional = report.get("validation_2_directional", {})
-        if directional.get("status") == "complete":
-            c1, c2, c3 = st.columns(3)
-            with c1:
-                st.metric("Directional accuracy",
-                          f"{directional['directional_accuracy_pct']}%")
-            with c2:
-                st.metric("Correct predictions",
-                          f"{directional['correct_direction']}/{directional['total_predictions']}")
-            with c3:
-                interp = directional["interpretation"]
-                if interp == "STRONG":
-                    st.success(f"Signal: {interp}")
-                else:
-                    st.warning(f"Signal: {interp}")
-
-            col1, col2 = st.columns(2)
-            with col1:
-                st.markdown("**By zone**")
-                for zone, acc in directional["by_zone"].items():
-                    st.progress(int(acc)/100,
-                                text=f"{ZONE_LABELS.get(zone,zone)}: {acc}%")
-            with col2:
-                st.markdown("**By route**")
-                for route, acc in directional["by_route"].items():
-                    st.progress(int(acc)/100, text=f"{route}: {acc}%")
+        # Validation 2 — Scenario consistency (sanity check)
+        st.subheader("Validation 2 — Scenario consistency (sanity check)")
+        scenario = report.get("scenario_consistency", {})
+        if scenario.get("status") == "complete":
+            st.metric("Scenarios where the event raises the modelled fare",
+                      f"{scenario['consistent']}/{scenario['scenarios']}")
+            st.caption(scenario["note"])
 
         st.divider()
 
-        # Validation 3 — Fuel correlation
-        st.subheader("Validation 3 — Sentiment vs fuel price correlation")
-        fuel_corr = report.get("validation_3_fuel_correlation", {})
+        # Validation 3 — News vs fuel (weekly)
+        st.subheader("Validation 3 — Negative news vs weekly jet fuel changes")
+        fuel_corr = report.get("news_fuel_association", {})
         if fuel_corr.get("status") == "complete":
-            c1, c2, c3 = st.columns(3)
-            r_change = fuel_corr["negative_news_vs_fuel_change"]["pearson_r"]
-            p_change = fuel_corr["negative_news_vs_fuel_change"]["p_value"]
-            r_level  = fuel_corr["sentiment_vs_fuel_level"]["pearson_r"]
-            p_level  = fuel_corr["sentiment_vs_fuel_level"]["p_value"]
-            with c1:
-                st.metric("Neg. news vs fuel change",
-                          f"r = {r_change}",
-                          delta=f"p = {p_change:.3f}")
-            with c2:
-                st.metric("Sentiment vs fuel level",
-                          f"r = {r_level}",
-                          delta=f"p = {p_level:.3f}")
-            with c3:
-                st.metric("Data points", fuel_corr["data_points"])
-                st.caption(fuel_corr["date_range"])
+            rows = []
+            for key, label in [
+                ("negative_share_vs_same_week_fuel_change", "Negative share vs same-week fuel change"),
+                ("negative_share_vs_next_week_fuel_change", "Negative share vs next-week fuel change"),
+                ("negative_count_vs_same_week_fuel_change", "Negative count vs same-week fuel change"),
+                ("avg_sentiment_vs_fuel_level", "Average sentiment vs fuel level"),
+            ]:
+                res = fuel_corr[key]
+                rows.append({
+                    "Comparison": label,
+                    "Weeks": res.get("n"),
+                    "Spearman rho": res.get("spearman_rho"),
+                    "p": res.get("spearman_p"),
+                    "rho without extreme week": res.get("spearman_rho_without_extreme_week"),
+                    "Robust": res.get("robust"),
+                })
+            st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+            st.caption(f"{fuel_corr['weeks']} weeks, {fuel_corr['date_range']}. News is aggregated to "
+                       "EIA fuel weeks; a result is 'robust' only if it stays significant after "
+                       "dropping the most extreme week.")
+        else:
+            st.info(fuel_corr.get("message", "Not enough data yet."))
 
         st.divider()
 

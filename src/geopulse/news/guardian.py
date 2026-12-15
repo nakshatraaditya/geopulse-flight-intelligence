@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import requests
 
@@ -12,8 +12,8 @@ GEOPOLITICAL_KEYWORDS = ["geopolitical", "international relations", "diplomacy",
                          ]
 
 def fetch_articles(api_key: str, days_back: int = 90) -> list[dict]:
-    from_date = (datetime.now(timezone.utc) - timedelta(days=days_back)).strftime("%Y-%m-%d")
-    to_date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    from_date = (datetime.now(UTC) - timedelta(days=days_back)).strftime("%Y-%m-%d")
+    to_date = datetime.now(UTC).strftime("%Y-%m-%d")
 
     all_articles = []
     

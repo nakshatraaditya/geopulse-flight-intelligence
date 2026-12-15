@@ -1,5 +1,5 @@
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from geopulse.analysis.price_predictor import predict_all_routes
 from geopulse.db.db import get_connection
@@ -27,7 +27,7 @@ def record_spot_check(db_path: str, route_prices: dict):
 
     predictions = predict_all_routes(db_path)
     pred_map    = {p["label"]: p for p in predictions}
-    today       = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+    today       = datetime.now(UTC).strftime("%Y-%m-%d")
     saved       = 0
 
     for route_label, real_price in route_prices.items():
